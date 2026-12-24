@@ -8,6 +8,10 @@ const LINKS: [string, string][] = [
   ['/', 'Desk'],
   ['/market/BTC-USD', 'Markets'],
   ['/chart-lab', 'Chart Lab'],
+  ['/journal', 'Journal'],
+  ['/replay', 'Replay'],
+  ['/risk', 'Risk'],
+  ['/scorecard', 'Scorecard'],
 ];
 
 export default function Nav() {

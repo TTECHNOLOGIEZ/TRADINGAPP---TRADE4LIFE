@@ -105,3 +105,12 @@ textarea { resize: vertical; }
 .verdict ul { margin: 0; padding-left: 18px; }
 .bias { font: 500 1.6rem var(--serif); text-transform: capitalize; margin: 0; }
 .bias span { font: 400 12px var(--sans); color: var(--muted); text-transform: none; margin-left: 6px; }
+
+.inline { display: flex; gap: 6px; margin: 6px 0; }
+.inline input { min-width: 0; }
+.entry { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.entry p { margin: 2px 0; }
+button.link { background: none; border: 0; color: var(--muted); padding: 2px 0; font-size: 12px; text-decoration: underline; }
+.panel .actions, .panel .stats + .note, .panel .actions + .stats { margin-top: 12px; }
+.panel > .tabs { margin-bottom: 8px; }
+.title label { min-width: 160px; }
