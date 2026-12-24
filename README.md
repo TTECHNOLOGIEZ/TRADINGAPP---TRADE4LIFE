@@ -34,3 +34,7 @@ If the exit is 100, the result should be **−2**, not zero. That is the first p
 [Open a design issue](https://github.com/TTECHNOLOGIEZ/TRADINGAPP---TRADE4LIFE/issues) with a fictional example, expected result and a sketch. Do not share brokerage records or account details.
 
 [More from TTECHNOLOGIES](https://github.com/TTECHNOLOGIEZ)
+
+## Where this is going
+
+See the [product blueprint](docs/BLUEPRINT.md).
