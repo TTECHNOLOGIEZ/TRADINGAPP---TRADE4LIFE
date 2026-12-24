@@ -95,3 +95,13 @@ thead th { font: 500 12px var(--sans); color: var(--muted); }
   .nav nav { order: 3; flex-basis: 100%; }
   .nav form, .nav input { flex: 1; width: 100%; }
 }
+
+.drop { display: grid; place-items: center; gap: 10px; min-height: 220px; border: 1px dashed var(--line); border-radius: 10px; padding: 14px; color: var(--muted); cursor: pointer; }
+.drop:hover, .drop:focus-within { border-color: var(--brass); }
+.drop img { max-width: 100%; max-height: 340px; border-radius: 6px; }
+label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+textarea { resize: vertical; }
+.verdict { margin-top: 14px; }
+.verdict ul { margin: 0; padding-left: 18px; }
+.bias { font: 500 1.6rem var(--serif); text-transform: capitalize; margin: 0; }
+.bias span { font: 400 12px var(--sans); color: var(--muted); text-transform: none; margin-left: 6px; }

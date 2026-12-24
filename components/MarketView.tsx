@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { Verdict, useAnalysis } from './Analyse';
 import Chart from './Chart';
 import News from './News';
 import TradingViewEmbed from './TradingViewEmbed';
@@ -22,6 +23,7 @@ export default function MarketView({ market }: { market: Market }) {
     [snap],
   );
   const updated = data?.candles.at(-1)?.time;
+  const ai = useAnalysis();
 
   return (
     <>
@@ -72,6 +74,14 @@ export default function MarketView({ market }: { market: Market }) {
                 <div><dt>Resistance</dt><dd>{snap.resistance.map(formatPrice).join(' · ') || '—'}</dd></div>
               </dl>
               <p className="note">Calculated from the candles above. Describes the past; it does not predict.</p>
+            </section>
+          )}
+          {data && (
+            <section className="panel">
+              <h2>AI read</h2>
+              <button disabled={ai.busy} onClick={() => ai.run({ symbol: market.symbol, tf })}>Analyse {market.symbol}</button>
+              {ai.status}
+              {ai.result && <Verdict result={ai.result} />}
             </section>
           )}
         </div>

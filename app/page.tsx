@@ -59,7 +59,8 @@ export default function Desk() {
         <h1>Read the market. Keep score.</h1>
         <p>Live charts and figures, with every level calculated from the data. Practise the decision before you risk anything on it.</p>
         <div className="actions">
-          <Link className="button" href="/market/BTC-USD">Open a chart</Link>
+          <Link className="button" href="/chart-lab">Analyse a screenshot</Link>
+          <Link className="button ghost" href="/market/BTC-USD">Open a chart</Link>
         </div>
       </section>
       <div className="grid">
