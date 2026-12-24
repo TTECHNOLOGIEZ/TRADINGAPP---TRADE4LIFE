@@ -1,9 +1,10 @@
-import { ANALYSE_SYSTEM, READ_SYSTEM, analysisPrompt, toAnalysis, toReading, type ChartReading } from '@/lib/analysis';
+import { ANALYSE_SYSTEM, READ_SYSTEM, analysisPrompt, toAnalysis, toReading, type Analysis, type ChartReading } from '@/lib/analysis';
 import { DataError, errorResponse, getCandles } from '@/lib/data';
 import { guard } from '@/lib/guard';
 import { snapshot, type Candle } from '@/lib/indicators';
 import { isTimeframe, resolveMarket, type Timeframe } from '@/lib/markets';
-import { askModel } from '@/lib/providers';
+import { askModel, parseJson, providers, type Ask } from '@/lib/providers';
+import { CONTEXT_RULES, getContext } from '@/lib/sources';
 
 export const maxDuration = 60;
 
@@ -15,6 +16,17 @@ function toTimeframe(label: string | null): Timeframe {
   if (/^(1d|d|daily|1 day|1w|w)$/.test(s)) return '1d';
   if (/^(1|3|5|15)\s?(m|min)?$/.test(s)) return '15m';
   return '1h';
+}
+
+/** A different model reads the same evidence. Its failure never blocks the main read. */
+async function secondOpinion(ask: Ask, price?: number): Promise<{ name: string; analysis: Analysis } | null> {
+  const other = providers()[1];
+  if (!other) return null;
+  try {
+    return { name: other.name, analysis: toAnalysis(parseJson(await other.run(ask)), price) };
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -46,47 +58,63 @@ export async function POST(req: Request) {
     const tf = isTimeframe(body.tf) ? body.tf : toTimeframe(reading?.timeframe ?? null);
     let candles: Candle[] | undefined;
     let source: string | undefined;
+    let context: Awaited<ReturnType<typeof getContext>> | undefined;
     if (market) {
-      try {
-        ({ candles, source } = await getCandles(market, tf));
-      } catch (e) {
-        if (!image) throw e;
-      }
+      const [feed, wider] = await Promise.allSettled([getCandles(market, tf), getContext(market)]);
+      if (wider.status === 'fulfilled') context = wider.value;
+      if (feed.status === 'fulfilled') ({ candles, source } = feed.value);
+      // Without candles or an image we still need at least a real price to talk about.
+      else if (!image && !context?.latestPrice) throw feed.reason;
     }
     const snap = candles ? snapshot(candles) : null;
+    const price = snap?.last ?? context?.latestPrice?.price;
+    const anchor = price ?? reading?.lastPrice ?? undefined;
 
-    const { json, provider } = await askModel({
-      system: ANALYSE_SYSTEM,
-      prompt: analysisPrompt({
+    const ask: Ask = {
+      system: `${ANALYSE_SYSTEM}\n${CONTEXT_RULES}`,
+      prompt: `${analysisPrompt({
         market: market?.symbol ?? reading?.symbol ?? 'unidentified',
         timeframe: snap ? tf : (reading?.timeframe ?? undefined),
         snapshot: snap,
         candles,
         observations: reading?.observations,
         question,
-      }),
-    });
+      })}\nWider context: ${JSON.stringify(context ?? {})}`,
+    };
+    const [{ json, provider }, second] = await Promise.all([askModel(ask), secondOpinion(ask, anchor)]);
 
     const warnings: string[] = [];
-    if (!snap) warnings.push('No live data was available for this market, so this read rests on the image alone.');
-    if (snap && reading?.lastPrice && Math.abs(reading.lastPrice / snap.last - 1) > 0.03)
+    if (!snap && image) warnings.push('No live candles were available for this market, so this read rests mainly on the image.');
+    if (!snap && !image) warnings.push('No candle feed for this market, so this read uses price, news and company figures only and gives no levels.');
+    if (price && reading?.lastPrice && Math.abs(reading.lastPrice / price - 1) > 0.03)
       warnings.push('The price in your image differs from the live price by more than 3%. The screenshot may be old or of another market.');
 
-    let analysis;
+    let analysis: Analysis;
     try {
-      analysis = toAnalysis(json, snap?.last ?? reading?.lastPrice ?? undefined);
+      analysis = toAnalysis(json, anchor);
     } catch {
       throw new DataError('The AI reply was incomplete. Try again.');
+    }
+    if (!snap && !image) analysis = { ...analysis, trigger: null, target: null, invalidation: null };
+
+    let credit = provider;
+    if (second && second.name !== provider) {
+      const agrees = second.analysis.bias === analysis.bias;
+      credit += agrees ? `; ${second.name} independently agreed` : `; ${second.name} disagreed`;
+      if (!agrees) {
+        analysis = { ...analysis, confidence: 'low' };
+        warnings.push(`Second opinion: ${second.name} read the same evidence as ${second.analysis.bias}. Treat this market as unclear.`);
+      }
     }
     return Response.json({
       analysis,
       reading,
       warnings,
-      provider,
+      provider: credit,
       market: market?.symbol ?? null,
       timeframe: snap ? tf : null,
-      price: snap?.last ?? null,
-      source: source ?? null,
+      price: price ?? null,
+      source: source ?? context?.latestPrice?.source ?? null,
       createdAt: candles?.at(-1)?.time ?? Math.floor(Date.now() / 1000),
     });
   } catch (e) {

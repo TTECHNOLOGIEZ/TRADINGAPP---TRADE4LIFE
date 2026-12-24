@@ -2,8 +2,11 @@
 import { useMemo, useState } from 'react';
 import { Verdict, useAnalysis } from './Analyse';
 import Chart from './Chart';
+import Company from './Company';
+import Frames from './Frames';
 import News from './News';
 import TradingViewEmbed from './TradingViewEmbed';
+import type { Quote } from '@/lib/data';
 import { formatPrice, snapshot, type Candle } from '@/lib/indicators';
 import { TIMEFRAMES, type Market, type Timeframe } from '@/lib/markets';
 import { useApi } from '@/lib/useApi';
@@ -14,6 +17,7 @@ export default function MarketView({ market }: { market: Market }) {
     `/api/candles?symbol=${market.symbol}&tf=${tf}`,
     60000,
   );
+  const { data: quote } = useApi<Quote>(`/api/quote?symbol=${market.symbol}`, 60000);
   const snap = useMemo(() => (data ? snapshot(data.candles) : null), [data]);
   const levels = useMemo(
     () => [
@@ -32,12 +36,13 @@ export default function MarketView({ market }: { market: Market }) {
           <h1>{market.symbol}</h1>
           <p className="muted">{market.name}</p>
         </div>
-        {snap && (
+        {quote && (
           <p className="price">
-            {formatPrice(snap.last)}
-            <span className={snap.changePct >= 0 ? 'up' : 'down'}>
-              {snap.changePct >= 0 ? '▲' : '▼'} {Math.abs(snap.changePct).toFixed(2)}% this candle
+            {formatPrice(quote.price)}
+            <span className={quote.changePct >= 0 ? 'up' : 'down'}>
+              {quote.changePct >= 0 ? '▲' : '▼'} {Math.abs(quote.changePct).toFixed(2)}% day
             </span>
+            <span className="muted">{quote.source}</span>
           </p>
         )}
         <div className="tabs" role="group" aria-label="Timeframe">
@@ -62,6 +67,17 @@ export default function MarketView({ market }: { market: Market }) {
 
       <div className="grid">
         <div className="stack">
+          {(data || quote) && (
+            <section className="panel">
+              <h2>AI read</h2>
+              <p className="muted">
+                Weighs {data ? 'the candles, every timeframe' : 'the latest price'}{market.kind === 'stock' ? ', company figures' : ''} and recent headlines. Where two AI models are available, both must agree.
+              </p>
+              <button disabled={ai.busy} onClick={() => ai.run({ symbol: market.symbol, tf })}>Analyse {market.symbol}</button>
+              {ai.status}
+              {ai.result && <Verdict result={ai.result} />}
+            </section>
+          )}
           {snap && (
             <section className="panel">
               <h2>What the numbers say</h2>
@@ -76,16 +92,12 @@ export default function MarketView({ market }: { market: Market }) {
               <p className="note">Calculated from the candles above. Describes the past; it does not predict.</p>
             </section>
           )}
-          {data && (
-            <section className="panel">
-              <h2>AI read</h2>
-              <button disabled={ai.busy} onClick={() => ai.run({ symbol: market.symbol, tf })}>Analyse {market.symbol}</button>
-              {ai.status}
-              {ai.result && <Verdict result={ai.result} />}
-            </section>
-          )}
         </div>
-        <News symbol={market.symbol} />
+        <div className="stack">
+          {data && <Frames symbol={market.symbol} />}
+          {market.kind === 'stock' && <Company symbol={market.symbol} />}
+          <News symbol={market.symbol} />
+        </div>
       </div>
     </>
   );
