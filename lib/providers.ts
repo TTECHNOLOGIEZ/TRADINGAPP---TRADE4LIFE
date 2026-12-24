@@ -4,7 +4,7 @@ import { DataError } from './data';
 export type Ask = { system: string; prompt: string; image?: { mime: string; base64: string } };
 type Provider = { name: string; run: (ask: Ask) => Promise<string> };
 
-const TIMEOUT = 20000;
+const TIMEOUT = 15000;
 
 async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
   const res = await fetch(url, {
@@ -47,7 +47,7 @@ const openaiStyle = (name: string, url: string, key: string, model: string): Pro
 
 export function providers(env: Record<string, string | undefined> = process.env): Provider[] {
   const list: Provider[] = [];
-  if (env.GEMINI_API_KEY) list.push(gemini(env.GEMINI_API_KEY, env.GEMINI_MODEL || 'gemini-3.8-flash'));
+  if (env.GEMINI_API_KEY) list.push(gemini(env.GEMINI_API_KEY, env.GEMINI_MODEL || 'gemini-3.5-flash-lite'));
   if (env.GROQ_API_KEY)
     list.push(openaiStyle('Groq', 'https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'qwen/qwen3.8-27b'));
   if (env.OPENAI_API_KEY && env.OPENAI_MODEL)
@@ -66,10 +66,12 @@ export function parseJson(text: string): any {
 }
 
 export async function askModel(ask: Ask): Promise<{ json: any; provider: string }> {
-  const list = providers();
-  if (list.length === 0) throw new DataError('No AI provider is configured. Set GEMINI_API_KEY or GROQ_API_KEY.', 503, 'needs-key');
+  const [first, second, ...others] = providers();
+  if (!first) throw new DataError('No AI provider is configured. Set GEMINI_API_KEY or GROQ_API_KEY.', 503, 'needs-key');
+  // The second provider gives the second opinion at the same moment, so fall back to it last:
+  // asking it twice at once would burn through its rate limit.
   const failures: string[] = [];
-  for (const p of list) {
+  for (const p of [first, ...others, ...(second ? [second] : [])]) {
     try {
       return { json: parseJson(await p.run(ask)), provider: p.name };
     } catch (e) {
@@ -77,5 +79,5 @@ export async function askModel(ask: Ask): Promise<{ json: any; provider: string 
     }
   }
   console.error('AI providers failed', failures);
-  throw new DataError(`The AI providers could not answer (${failures.join('; ')}). Try again shortly.`);
+  throw new DataError('The AI services are busy right now. Try again in a minute.');
 }
