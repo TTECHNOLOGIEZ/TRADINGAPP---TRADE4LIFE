@@ -12,10 +12,9 @@ export function toFrame(tf: Timeframe, s: Snapshot): Frame {
   return { tf, trend: s.trend, rsi14: s.rsi14, macdHist: s.macdHist, score: trend + macd + rsi };
 }
 
-/** Aligned only when at least two timeframes exist and every one leans the same way. */
+/** Aligned only when two or more timeframes exist and every one both trends and votes the same way. */
 export function confluence(frames: Frame[]): Confluence {
   const score = frames.reduce((a, f) => a + f.score, 0);
-  const enough = frames.length > 1;
-  const label = enough && frames.every((f) => f.score > 0) ? 'aligned up' : enough && frames.every((f) => f.score < 0) ? 'aligned down' : 'mixed';
-  return { label, score, max: frames.length * 3 };
+  const all = (trend: Snapshot['trend'], sign: number) => frames.length > 1 && frames.every((f) => f.trend === trend && f.score * sign > 0);
+  return { label: all('up', 1) ? 'aligned up' : all('down', -1) ? 'aligned down' : 'mixed', score, max: frames.length * 3 };
 }

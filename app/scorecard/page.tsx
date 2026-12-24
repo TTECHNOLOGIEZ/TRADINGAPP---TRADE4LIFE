@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { formatPrice } from '@/lib/indicators';
 import { grade, isFinal, type Call } from '@/lib/practice';
+import { averageR, planQuality } from '@/lib/quality';
 import { useStored } from '@/lib/useStored';
 
 export default function Scorecard() {
@@ -27,6 +28,7 @@ export default function Scorecard() {
 
   const hit = calls.filter((c) => c.status === 'target hit').length;
   const missed = calls.filter((c) => c.status === 'invalidated').length;
+  const average = averageR(calls);
 
   return (
     <>
@@ -40,10 +42,14 @@ export default function Scorecard() {
         <div><dt>Target hit</dt><dd className="up">{hit}</dd></div>
         <div><dt>Invalidated</dt><dd className="down">{missed}</dd></div>
         <div><dt>Hit rate</dt><dd>{hit + missed ? `${Math.round((hit / (hit + missed)) * 100)}%` : '—'}</dd></div>
+        <div>
+          <dt>Average result per call</dt>
+          <dd className={average === null ? '' : average >= 0 ? 'up' : 'down'}>{average === null ? '—' : `${average >= 0 ? '+' : ''}${average.toFixed(2)}R`}</dd>
+        </div>
       </dl>
       <p className="note">
-        A hit rate alone does not show profit: it ignores how far the target and stop were, fees and slippage. A few results mean very
-        little. Kept in this browser only.
+        R is the amount risked: +2R made twice the risk, −1R lost it all. The average says more than the hit rate, but it ignores fees and
+        slippage, and a few results mean very little. Kept in this browser only.
       </p>
       <section className="panel scroll">
         {calls.length === 0 ? (
@@ -51,7 +57,7 @@ export default function Scorecard() {
         ) : (
           <table>
             <thead>
-              <tr><th>Market</th><th>Bias</th><th className="num">Trigger</th><th className="num">Target</th><th className="num">Wrong at</th><th>Outcome</th></tr>
+              <tr><th>Market</th><th>Bias</th><th className="num">Trigger</th><th className="num">Target</th><th className="num">Wrong at</th><th className="num">Reward : risk</th><th>Outcome</th></tr>
             </thead>
             <tbody>
               {calls.map((c) => (
@@ -61,6 +67,7 @@ export default function Scorecard() {
                   <td className="num">{formatPrice(c.trigger)}</td>
                   <td className="num">{formatPrice(c.target)}</td>
                   <td className="num">{formatPrice(c.invalidation)}</td>
+                  <td className="num">{planQuality(c)?.rewardRisk.toFixed(2) ?? '—'}</td>
                   <td className={c.status === 'target hit' ? 'up' : c.status === 'invalidated' ? 'down' : 'muted'}>{c.status}</td>
                 </tr>
               ))}
