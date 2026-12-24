@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import type { Analysis, ChartReading } from '@/lib/analysis';
 import { formatPrice } from '@/lib/indicators';
+import type { Call } from '@/lib/practice';
+import { read, write } from '@/lib/useStored';
 
 export type Result = {
   analysis: Analysis;
@@ -14,7 +16,18 @@ export type Result = {
   createdAt: number;
 };
 
-export function useAnalysis(onResult?: (r: Result) => void) {
+/** Puts a gradable read (market, direction and levels) on the scorecard. */
+function record({ analysis: a, market, timeframe, createdAt }: Result) {
+  if (!market || !timeframe || a.bias === 'neutral' || a.target === null) return;
+  const calls = read<Call[]>('t4l.calls', []);
+  const id = `${market}-${timeframe}-${createdAt}`;
+  // The first read for a candle is the one that counts; re-rolling cannot replace it.
+  if (calls.some((c) => c.id === id)) return;
+  const call: Call = { id, market, timeframe, bias: a.bias, trigger: a.trigger!, target: a.target, invalidation: a.invalidation!, createdAt, status: 'waiting' };
+  write('t4l.calls', [call, ...calls].slice(0, 100));
+}
+
+export function useAnalysis() {
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,7 +50,7 @@ export function useAnalysis(onResult?: (r: Result) => void) {
         throw new Error(json.error);
       }
       setResult(json);
-      onResult?.(json);
+      record(json);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'The analysis failed.');
     } finally {

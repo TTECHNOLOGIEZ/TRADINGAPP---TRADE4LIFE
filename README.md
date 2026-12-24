@@ -2,11 +2,29 @@
 
 # Trade4Life · Paper trading journal
 
-![Stage](https://img.shields.io/badge/Stage-Design_brief-b58939?style=flat-square)
+![Stage](https://img.shields.io/badge/Stage-Early_build-b58939?style=flat-square)
 
-**A proposed practice journal for comparing a decision with its outcome.** Write down what you expect before a simulated trade, then review whether the result matched your reasoning.
+**Live charts, AI chart reads that get scored, and paper trading.** Educational only: no payments, no real-money execution, not financial advice.
 
-This repository is a concept, not a trading service. There is no runnable app, market feed, brokerage integration or real-money execution. The examples are fictional and are not investment advice.
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # add your own keys; never commit this file
+npm run dev
+```
+
+Crypto charts work with no keys. AI analysis needs `GEMINI_API_KEY` or `GROQ_API_KEY`. News and stock quotes need `FINNHUB_API_KEY`,
+macro figures `FRED_API_KEY`, and stock/FX candles `TWELVEDATA_API_KEY`.
+
+To deploy, import the repository into Vercel (or any Node 20+ host), add the variables there, and set `SITE_ACCESS_CODE`
+or provider spend limits before sharing the address. Check each data provider's public-display terms first.
+
+`npm test` runs the checks. The plan is in the [product blueprint](docs/BLUEPRINT.md).
+
+## The original journal brief
+
+The first design brief follows. Its worked example is now a test.
 
 ## First proposed workflow
 
@@ -35,6 +53,3 @@ If the exit is 100, the result should be **−2**, not zero. That is the first p
 
 [More from TTECHNOLOGIES](https://github.com/TTECHNOLOGIEZ)
 
-## Where this is going
-
-See the [product blueprint](docs/BLUEPRINT.md).
