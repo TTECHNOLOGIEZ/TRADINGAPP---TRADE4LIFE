@@ -7,6 +7,7 @@ import { resolveMarket } from '@/lib/markets';
 const LINKS: [string, string][] = [
   ['/', 'Desk'],
   ['/market/BTC-USD', 'Markets'],
+  ['/chart-lab', 'Chart Lab'],
 ];
 
 export default function Nav() {
