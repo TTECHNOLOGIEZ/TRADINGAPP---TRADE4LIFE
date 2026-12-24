@@ -6,13 +6,17 @@ import { resolveMarket } from '@/lib/markets';
 
 const LINKS: [string, string][] = [
   ['/', 'Desk'],
-  ['/market/BTC-USD', 'Markets'],
+  ['/markets', 'Markets'],
   ['/chart-lab', 'Chart Lab'],
   ['/journal', 'Journal'],
   ['/replay', 'Replay'],
   ['/risk', 'Risk'],
   ['/scorecard', 'Scorecard'],
 ];
+
+// A single market page (/market/BTC-USD) belongs under Markets.
+const isCurrent = (href: string, path: string) =>
+  href === '/' ? path === '/' : path.startsWith(href) || (href === '/markets' && path.startsWith('/market/'));
 
 export default function Nav() {
   const path = usePathname();
@@ -27,7 +31,7 @@ export default function Nav() {
       </Link>
       <nav aria-label="Main">
         {LINKS.map(([href, label]) => (
-          <Link key={href} href={href} aria-current={(href === '/' ? path === '/' : path.startsWith(`/${href.split('/')[1]}`)) ? 'page' : undefined}>
+          <Link key={href} href={href} aria-current={isCurrent(href, path) ? 'page' : undefined}>
             {label}
           </Link>
         ))}
