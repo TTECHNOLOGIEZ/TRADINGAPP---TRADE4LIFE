@@ -1,13 +1,14 @@
 import { ANALYSE_SYSTEM, READ_SYSTEM, analysisPrompt, toAnalysis, toReading, type Analysis, type ChartReading } from '@/lib/analysis';
-import { DataError, errorResponse, getCandles } from '@/lib/data';
+import { DataError, INTERVAL, errorResponse, getCandles } from '@/lib/data';
 import { guard } from '@/lib/guard';
 import { snapshot, type Candle } from '@/lib/indicators';
 import { isTimeframe, resolveMarket, type Timeframe } from '@/lib/markets';
-import { askModel, parseJson, providers, type Ask } from '@/lib/providers';
+import { askModel, route, type Ask } from '@/lib/providers';
 import { CONTEXT_RULES, getContext } from '@/lib/sources';
 import { saveCall } from '@/lib/calls';
+import { readKey, sharedRead } from '@/lib/reads';
 
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 const IMAGE = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+=*)$/;
 
@@ -19,12 +20,12 @@ function toTimeframe(label: string | null): Timeframe {
   return '1h';
 }
 
-/** A different model reads the same evidence. Its failure never blocks the main read. */
-async function secondOpinion(ask: Ask, price?: number): Promise<{ name: string; analysis: Analysis } | null> {
-  const other = providers()[1];
-  if (!other) return null;
+/** A model from another provider reads the same evidence. Its failure never blocks the main read. */
+async function secondOpinion(ask: Ask, mainProvider: string, deadlineMs: number, price?: number) {
+  if (deadlineMs < 2000) return null;
   try {
-    return { name: other.name, analysis: toAnalysis(parseJson(await other.run(ask)), price) };
+    const answer = await route(ask, { exclude: [mainProvider], deadlineMs, hedgeMs: deadlineMs / 2 });
+    return { name: answer.provider, analysis: toAnalysis(answer.json, price) };
   } catch {
     return null;
   }
@@ -45,6 +46,14 @@ export async function POST(req: Request) {
     }
     const chosen = resolveMarket(body.symbol);
     if (!image && !chosen) throw new DataError('Unknown symbol.', 400, 'bad-request');
+
+    // A plain read of a market is shared by everyone. A question or an image is personal: it is never
+    // cached and never enters the public record.
+    const personal = Boolean(question || image);
+    const tfAsked: Timeframe | undefined = isTimeframe(body.tf) ? body.tf : undefined;
+
+    const make = async (preloaded?: { candles: Candle[]; source: string }) => {
+    const began = Date.now();
     await guard(req);
 
     let reading: ChartReading | undefined;
@@ -56,18 +65,20 @@ export async function POST(req: Request) {
 
     // The visitor's choice wins over whatever the model read from the picture.
     const market = chosen ?? resolveMarket(reading?.symbol);
-    const tf = isTimeframe(body.tf) ? body.tf : toTimeframe(reading?.timeframe ?? null);
+    const tf = tfAsked ?? toTimeframe(reading?.timeframe ?? null);
     let candles: Candle[] | undefined;
     let source: string | undefined;
     let context: Awaited<ReturnType<typeof getContext>> | undefined;
     if (market) {
-      const [feed, wider] = await Promise.allSettled([getCandles(market, tf), getContext(market)]);
+      const [feed, wider] = await Promise.allSettled([preloaded ? Promise.resolve(preloaded) : getCandles(market, tf), getContext(market)]);
       if (wider.status === 'fulfilled') context = wider.value;
       if (feed.status === 'fulfilled') ({ candles, source } = feed.value);
       // Without candles or an image we still need at least a real price to talk about.
       else if (!image && !context?.latestPrice) throw feed.reason;
     }
-    const snap = candles ? snapshot(candles) : null;
+    // Indicators use closed candles only, so the same candle always gives the same evidence.
+    const closed = candles?.filter((c) => c.time + INTERVAL[tf] <= Date.now() / 1000);
+    const snap = closed ? snapshot(closed) : null;
     const price = snap?.last ?? context?.latestPrice?.price;
     const anchor = price ?? reading?.lastPrice ?? undefined;
 
@@ -77,12 +88,14 @@ export async function POST(req: Request) {
         market: market?.symbol ?? reading?.symbol ?? 'unidentified',
         timeframe: snap ? tf : (reading?.timeframe ?? undefined),
         snapshot: snap,
-        candles,
+        candles: closed,
         observations: reading?.observations,
         question,
       })}\nWider context: ${JSON.stringify(context ?? {})}`,
     };
-    const [{ json, provider }, second] = await Promise.all([askModel(ask), secondOpinion(ask, anchor)]);
+    const { json, provider } = await askModel(ask);
+    // Whatever is left of ten seconds goes to the second opinion.
+    const second = await secondOpinion(ask, provider, Math.min(6000, 9500 - (Date.now() - began)), anchor);
 
     const warnings: string[] = [];
     if (!snap && image) warnings.push('No live candles were available for this market, so this read rests mainly on the image.');
@@ -99,7 +112,8 @@ export async function POST(req: Request) {
     if (!snap && !image) analysis = { ...analysis, trigger: null, target: null, invalidation: null };
 
     let credit = provider;
-    if (second && second.name !== provider) {
+    if (!second) credit += '; one model only';
+    else {
       const agrees = second.analysis.bias === analysis.bias;
       credit += agrees ? `; ${second.name} independently agreed` : `; ${second.name} disagreed`;
       if (!agrees) {
@@ -108,8 +122,8 @@ export async function POST(req: Request) {
       }
     }
     const createdAt = candles?.at(-1)?.time ?? Math.floor(Date.now() / 1000);
-    if (market && snap) await saveCall(market.symbol, tf, createdAt, analysis);
-    return Response.json({
+    if (market && snap && !personal) await saveCall(market.symbol, tf, createdAt, analysis);
+    return {
       analysis,
       reading,
       warnings,
@@ -119,7 +133,18 @@ export async function POST(req: Request) {
       price: price ?? null,
       source: source ?? context?.latestPrice?.source ?? null,
       createdAt,
-    });
+      shared: !personal,
+    };
+    };
+
+    if (!personal && chosen) {
+      const tf = tfAsked ?? '1h';
+      const feed = await getCandles(chosen, tf).catch(() => undefined);
+      const last = feed?.candles.filter((c) => c.time + INTERVAL[tf] <= Date.now() / 1000).at(-1);
+      if (feed && last) return Response.json(await sharedRead(readKey(chosen.symbol, tf, last.time), () => make(feed)));
+      return Response.json(await make(feed));
+    }
+    return Response.json(await make());
   } catch (e) {
     return errorResponse(e);
   }
