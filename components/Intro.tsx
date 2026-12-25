@@ -56,6 +56,8 @@ export default function Intro() {
       replay,
     });
     if (mode === 'none') return reveal();
+    // On first load the stylesheet has already done the fade; a second overlay would flash.
+    if (mode === 'fade' && !replay) return void setTimeout(reveal, 250);
     const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
     const svg =
       renderer({
