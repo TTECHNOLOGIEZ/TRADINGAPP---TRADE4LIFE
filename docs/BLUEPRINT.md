@@ -13,9 +13,11 @@ language model's memory), uncertainty is stated, and the hit rate is visible.
 1. Code calculates, AI explains. Indicators and levels are computed deterministically.
 2. Every view has a trigger, a target and an invalidation.
 3. Never show invented or stale data as live. Show the source and time, or an error.
-4. Practice before money. The model never places an order: it writes a strategy and code runs it, after a
-   code-based risk check. Paper trading is the default. Real-money execution stays off
-   (`LIVE_TRADING_ENABLED=false`) until the owner has broker approval and legal advice for each country served.
+4. Practice before money. The model never places an order. It writes a strategy, and code runs it only after a
+   code-based risk officer approves each order. Autonomy is earned in levels (Explain, Plan, Paper autopilot,
+   Live with approval, Live within limits), and a strategy moves up only on its own graded record. Paper trading
+   is the default and the only level open at launch. Real-money execution stays off (`LIVE_TRADING_ENABLED=false`)
+   until the owner has broker approval and legal advice for each country served.
 5. Keys stay on the server.
 
 ## Site map
