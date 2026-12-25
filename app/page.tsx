@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import HeroChart from '@/components/HeroChart';
 import News from '@/components/News';
 import { formatPrice } from '@/lib/indicators';
 import { MARKETS } from '@/lib/markets';
@@ -94,6 +95,7 @@ export default function Desk() {
           <Link className="button ghost" href="/market/BTC-USD">Open a chart</Link>
         </div>
       </section>
+      <HeroChart />
       <div className="grid">
         <Watchlist />
         <div className="stack">

@@ -117,3 +117,26 @@ button.link { background: none; border: 0; color: var(--muted); padding: 2px 0; 
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chart-only { border: 1px solid var(--brass); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
+
+.hero-chart h2 a { text-decoration: none; }
+.hero-chart h2 a:hover { color: var(--brass); }
+
+/* First Light. The boot cover removes itself after 4s even if no script ever runs. */
+html[data-intro='pending']::after { content: ''; position: fixed; inset: 0; z-index: 90; background: var(--bg); pointer-events: none; animation: intro-gone 0s linear 4s forwards; }
+html[data-intro] .nav .brand { opacity: 0; animation: intro-back 0s linear 4s forwards; }
+@keyframes intro-gone { to { visibility: hidden; opacity: 0; } }
+@keyframes intro-back { to { opacity: 1; } }
+.intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; touch-action: manipulation; }
+.intro-ink { position: absolute; inset: 0; background: var(--bg); }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-mark { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 600 clamp(2.6rem, 11vw, 7rem) / 1.2 var(--serif); white-space: nowrap; opacity: 0; }
+.intro-mark em { color: var(--brass); text-shadow: 0 0 calc(var(--flash, 0) * 36px) rgb(255 214 130 / var(--flash, 0)); }
+.intro-skip { position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.intro-fade { animation: intro-gone 200ms linear forwards; }
+.intro-svg { animation: intro-out 1400ms linear forwards; }
+.intro-svg svg { position: absolute; inset: 12% 8% 30%; width: 84%; height: 58%; fill: none; stroke: var(--brass); stroke-width: 2; }
+.intro-svg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: intro-draw 700ms ease-out forwards; }
+.intro-svg .intro-mark { top: 72%; animation: intro-back 0.3s linear 0.6s forwards; }
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-out { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-intro='pending']::after { animation: intro-gone 200ms linear forwards; } }
