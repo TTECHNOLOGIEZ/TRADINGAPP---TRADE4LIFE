@@ -8,6 +8,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Placeholders shaped like the production build, which runs the tests with keys set.
+    env:
+      GEMINI_API_KEY: placeholder
+      GROQ_API_KEY: placeholder
+      OPENAI_API_KEY: placeholder
+      OPENAI_MODEL: placeholder
+      OPENROUTER_API_KEY: placeholder
+      OPENROUTER_MODEL: placeholder
+      FINNHUB_API_KEY: placeholder
+      FRED_API_KEY: placeholder
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
