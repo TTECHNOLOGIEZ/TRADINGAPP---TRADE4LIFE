@@ -14,11 +14,13 @@ export type Result = {
   timeframe: string | null;
   price: number | null;
   createdAt: number;
+  shared?: boolean;
 };
 
 /** Puts a gradable read (market, direction and levels) on the scorecard. */
-function record({ analysis: a, market, timeframe, createdAt }: Result) {
-  if (!market || !timeframe || a.bias === 'neutral' || a.target === null) return;
+function record({ analysis: a, market, timeframe, createdAt, shared }: Result) {
+  // Personal questions and screenshots stay off the record, here as on the server.
+  if (shared === false || !market || !timeframe || a.bias === 'neutral' || a.target === null) return;
   const calls = read<Call[]>('t4l.calls', []);
   const id = `${market}-${timeframe}-${createdAt}`;
   // The first read for a candle is the one that counts; re-rolling cannot replace it.
@@ -64,7 +66,7 @@ export function useAnalysis() {
       {needsCode && (
         <input type="password" placeholder="Access code" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} />
       )}
-      {busy && <p className="note">Reading the evidence. This can take up to half a minute…</p>}
+      {busy && <p className="note">Reading the evidence. This usually takes a few seconds…</p>}
       {error && <p className="alert">{error}</p>}
     </div>
   );

@@ -13,7 +13,9 @@ language model's memory), uncertainty is stated, and the hit rate is visible.
 1. Code calculates, AI explains. Indicators and levels are computed deterministically.
 2. Every view has a trigger, a target and an invalidation.
 3. Never show invented or stale data as live. Show the source and time, or an error.
-4. Practice before money: paper trading only. No payments, no order execution.
+4. Practice before money. The model never places an order: it writes a strategy and code runs it, after a
+   code-based risk check. Paper trading is the default. Real-money execution stays off
+   (`LIVE_TRADING_ENABLED=false`) until the owner has broker approval and legal advice for each country served.
 5. Keys stay on the server.
 
 ## Site map
@@ -48,7 +50,9 @@ symbol ──> candle feed ──> code: trend, momentum, volatility, swing leve
                        │
                   validation: schema, level sanity ──> UI ──> scorecard
 ```
-Providers are tried in order (Gemini, Groq, OpenAI, OpenRouter), so one outage or quota does not stop the site.
+A router prefers Gemini, Groq, OpenAI, then OpenRouter. It starts the next one after 4 seconds of silence or on
+failure, waits out `Retry-After`, and `/api/health` checks every model id against the provider's live list.
+Each market, timeframe and closed candle gets one shared read that nobody can re-roll.
 
 ## Data sources
 | Need | v1 source | Key |

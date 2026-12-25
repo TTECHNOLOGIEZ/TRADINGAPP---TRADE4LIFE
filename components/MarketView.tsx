@@ -89,7 +89,7 @@ export default function MarketView({ market }: { market: Market }) {
             <section className="panel">
               <h2>AI read</h2>
               <p className="muted">
-                Weighs {data ? 'the candles, every timeframe' : 'the latest price'}{market.kind === 'stock' ? ', company figures' : ''} and recent headlines. Where two AI models are available, both must agree.
+                Weighs {data ? 'the candles, every timeframe' : 'the latest price'}{market.kind === 'stock' ? ', company figures' : ''} and recent headlines. A second provider checks the read when one is available; if they disagree, confidence drops.
               </p>
               <button disabled={ai.busy} onClick={() => ai.run({ symbol: market.symbol, tf })}>Analyse {market.symbol}</button>
               {ai.status}

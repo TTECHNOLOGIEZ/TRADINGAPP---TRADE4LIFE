@@ -1,5 +1,4 @@
 // Server-only: the server's own copy of each call, graded on a schedule. Needs Upstash Redis.
-import { createHash } from 'node:crypto';
 import type { Analysis } from './analysis';
 import { gradeFromStart } from './grading';
 import { isFinal, type Call } from './practice';
@@ -7,10 +6,9 @@ import { redis, redisConfig } from './redis';
 
 export function toCall(market: string, timeframe: string, createdAt: number, a: Analysis): Call | null {
   if (a.bias === 'neutral' || a.trigger === null || a.target === null || a.invalidation === null) return null;
-  // The levels are part of the id, so two different reads of one candle are both kept.
-  const levels = createHash('sha256').update(`${a.bias}|${a.trigger}|${a.target}|${a.invalidation}`).digest('hex').slice(0, 10);
+  // One call per candle: the same id as the browser uses, so a re-roll cannot add a second one.
   return {
-    id: `${market}-${timeframe}-${createdAt}-${levels}`,
+    id: `${market}-${timeframe}-${createdAt}`,
     market, timeframe, createdAt, bias: a.bias, trigger: a.trigger, target: a.target, invalidation: a.invalidation, status: 'waiting',
   };
 }

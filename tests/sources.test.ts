@@ -3,9 +3,13 @@ import { POST } from '@/app/api/analyze/route';
 import { confluence, toFrame } from '@/lib/confluence';
 import { snapshot } from '@/lib/indicators';
 import { resolveMarket } from '@/lib/markets';
+import { resetHealth } from '@/lib/providers';
+import { forgetReads } from '@/lib/reads';
 import { getCompany, quoteFor } from '@/lib/sources';
 
 afterEach(() => {
+  forgetReads();
+  resetHealth();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
