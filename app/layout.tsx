@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './globals.css';
 import Intro from '@/components/Intro';
 import Nav from '@/components/Nav';
+import Palette from '@/components/Palette';
 import ReplayIntro from '@/components/ReplayIntro';
 import { BOOT_SCRIPT } from '@/lib/intro/timeline';
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Trade4Life is for education and practice. It is not financial advice, and no analysis here can promise a result. Trading can
           lose you money. Prices may be delayed. <ReplayIntro />
         </footer>
+        <Palette />
         <Intro />
       </body>
     </html>
