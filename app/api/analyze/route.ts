@@ -5,6 +5,7 @@ import { snapshot, type Candle } from '@/lib/indicators';
 import { isTimeframe, resolveMarket, type Timeframe } from '@/lib/markets';
 import { askModel, parseJson, providers, type Ask } from '@/lib/providers';
 import { CONTEXT_RULES, getContext } from '@/lib/sources';
+import { saveCall } from '@/lib/calls';
 
 export const maxDuration = 60;
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     }
     const chosen = resolveMarket(body.symbol);
     if (!image && !chosen) throw new DataError('Unknown symbol.', 400, 'bad-request');
-    guard(req);
+    await guard(req);
 
     let reading: ChartReading | undefined;
     if (image) {
@@ -106,6 +107,8 @@ export async function POST(req: Request) {
         warnings.push(`Second opinion: ${second.name} read the same evidence as ${second.analysis.bias}. Treat this market as unclear.`);
       }
     }
+    const createdAt = candles?.at(-1)?.time ?? Math.floor(Date.now() / 1000);
+    if (market && snap) await saveCall(market.symbol, tf, createdAt, analysis);
     return Response.json({
       analysis,
       reading,
@@ -115,7 +118,7 @@ export async function POST(req: Request) {
       timeframe: snap ? tf : null,
       price: price ?? null,
       source: source ?? context?.latestPrice?.source ?? null,
-      createdAt: candles?.at(-1)?.time ?? Math.floor(Date.now() / 1000),
+      createdAt,
     });
   } catch (e) {
     return errorResponse(e);

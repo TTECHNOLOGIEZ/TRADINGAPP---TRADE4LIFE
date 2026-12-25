@@ -6,9 +6,15 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './globals.css';
 import Nav from '@/components/Nav';
 
+const description = 'Live charts, data-grounded market reads and paper trading. Educational, not financial advice.';
+
 export const metadata: Metadata = {
-  title: { default: 'Trade4Life', template: '%s · Trade4Life' },
-  description: 'Live charts, data-grounded market reads and paper trading. Educational, not financial advice.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://trade4life.vercel.app'),
+  title: { default: 'Trade4Life · Read the market. Keep score.', template: '%s · Trade4Life' },
+  description,
+  applicationName: 'Trade4Life',
+  openGraph: { type: 'website', siteName: 'Trade4Life', title: 'Trade4Life · Read the market. Keep score.', description },
+  twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#0a1411' };
 

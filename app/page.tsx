@@ -2,33 +2,64 @@
 import Link from 'next/link';
 import News from '@/components/News';
 import { formatPrice } from '@/lib/indicators';
-import { MARKETS, type Market } from '@/lib/markets';
+import { MARKETS } from '@/lib/markets';
 import { useApi } from '@/lib/useApi';
-import type { Quote } from '@/lib/data';
+import { liveChange, useLive } from '@/lib/useLive';
+import type { QuoteResult } from '@/lib/quotes';
 
-function Row({ market }: { market: Market }) {
-  const { data, error, code, loading } = useApi<Quote>(`/api/quote?symbol=${market.symbol}`, 60000);
+const STREAMED = MARKETS.filter((m) => m.kind === 'crypto').map((m) => m.symbol);
+const URL_QUOTES = `/api/quotes?symbols=${MARKETS.map((m) => m.symbol).join(',')}`;
+
+function Watchlist() {
+  const { ticks, status } = useLive(STREAMED);
+  const { data, error, loading, stale } = useApi<{ quotes: Record<string, QuoteResult> }>(URL_QUOTES, status === 'live' ? 60000 : 15000);
   return (
-    <tr>
-      <th scope="row">
-        <Link href={`/market/${market.symbol}`}>
-          <strong>{market.symbol}</strong>
-          <span>{market.name}</span>
-        </Link>
-      </th>
-      {data ? (
-        <>
-          <td className="num">{formatPrice(data.price)}</td>
-          <td className={`num ${data.changePct >= 0 ? 'up' : 'down'}`}>
-            {data.changePct >= 0 ? '▲' : '▼'} {Math.abs(data.changePct).toFixed(2)}%
-          </td>
-        </>
-      ) : (
-        <td className="muted" colSpan={2} title={error}>
-          {loading ? '…' : code === 'needs-key' ? 'Chart only' : 'Unavailable'}
-        </td>
-      )}
-    </tr>
+    <section className="panel">
+      <h2>Watchlist</h2>
+      <table className="watch">
+        <thead>
+          <tr><th scope="col">Market</th><th scope="col" className="num">Price</th><th scope="col" className="num">Day</th></tr>
+        </thead>
+        <tbody>
+          {MARKETS.map((m) => {
+            const q = data?.quotes[m.symbol];
+            const tick = ticks[m.symbol];
+            const ok = q && 'price' in q ? q : null;
+            const change = ok ? (tick ? liveChange(tick.price, ok) : ok.changePct) : 0;
+            return (
+              <tr key={m.symbol}>
+                <th scope="row">
+                  <Link href={`/market/${m.symbol}`}>
+                    <strong>{m.symbol}</strong>
+                    <span>{m.name}{q?.chartOnly ? ' · chart only' : ''}</span>
+                  </Link>
+                </th>
+                {ok ? (
+                  <>
+                    <td className="num" title={tick ? 'Live, Coinbase Exchange' : `${ok.source}, ${new Date(ok.time * 1000).toLocaleString('en-GB')}`}>
+                      {formatPrice(tick?.price ?? ok.price)}
+                    </td>
+                    <td className={`num ${change >= 0 ? 'up' : 'down'}`}>
+                      <span aria-hidden="true">{change >= 0 ? '▲' : '▼'}</span>
+                      <span className="sr">{change >= 0 ? 'up' : 'down'}</span> {Math.abs(change).toFixed(2)}%
+                    </td>
+                  </>
+                ) : (
+                  <td className="muted" colSpan={2} title={q && 'error' in q ? q.error : error}>
+                    {loading ? '…' : q?.chartOnly ? 'Chart only' : 'Unavailable'}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="note" role="status">
+        {status === 'live' ? 'Crypto streams live from Coinbase Exchange.' : 'Prices are polled; the live stream is not connected.'}
+        {' '}Hover a price for its source and time.
+        {stale || (error && !data) ? ` ${error}${stale ? ' Showing the last prices received.' : ''}` : ''}
+      </p>
+    </section>
   );
 }
 
@@ -64,17 +95,7 @@ export default function Desk() {
         </div>
       </section>
       <div className="grid">
-        <section className="panel">
-          <h2>Watchlist</h2>
-          <table className="watch">
-            <thead>
-              <tr><th scope="col">Market</th><th scope="col" className="num">Price</th><th scope="col" className="num">Day</th></tr>
-            </thead>
-            <tbody>
-              {MARKETS.map((m) => <Row key={m.symbol} market={m} />)}
-            </tbody>
-          </table>
-        </section>
+        <Watchlist />
         <div className="stack">
           <section className="panel">
             <h2>Economy</h2>

@@ -114,3 +114,6 @@ button.link { background: none; border: 0; color: var(--muted); padding: 2px 0; 
 .panel .actions, .panel .stats + .note, .panel .actions + .stats { margin-top: 12px; }
 .panel > .tabs { margin-bottom: 8px; }
 .title label { min-width: 160px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chart-only { border: 1px solid var(--brass); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }

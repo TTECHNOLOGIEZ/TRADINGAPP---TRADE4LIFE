@@ -19,11 +19,11 @@ export async function quoteFor(market: Market): Promise<Quote> {
   const body = await getJson(`https://api.frankfurter.dev/v1/${day(-10)}..?base=${base}&symbols=${quote}`, 'Frankfurter', 3600);
   const rates = Object.entries((body.rates ?? {}) as Record<string, Record<string, number>>)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, r]) => r[quote])
-    .filter((v) => typeof v === 'number');
+    .filter(([, r]) => typeof r[quote] === 'number');
   if (rates.length < 2) throw new DataError('No reference rate for this pair.', 404);
-  const [prev, last] = rates.slice(-2);
-  return { price: last, changePct: ((last - prev) / prev) * 100, source: 'ECB daily reference rate' };
+  const [[, a], [date, b]] = rates.slice(-2);
+  const [prev, last] = [a[quote], b[quote]];
+  return { price: last, changePct: ((last - prev) / prev) * 100, source: 'ECB daily reference rate', time: Date.parse(`${date}T00:00:00Z`) / 1000 };
 }
 
 export async function getFrames(market: Market): Promise<{ frames: Frame[]; confluence: Confluence }> {

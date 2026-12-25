@@ -24,7 +24,8 @@ function record({ analysis: a, market, timeframe, createdAt }: Result) {
   // The first read for a candle is the one that counts; re-rolling cannot replace it.
   if (calls.some((c) => c.id === id)) return;
   const call: Call = { id, market, timeframe, bias: a.bias, trigger: a.trigger!, target: a.target, invalidation: a.invalidation!, createdAt, status: 'waiting' };
-  write('t4l.calls', [call, ...calls].slice(0, 100));
+  // Nothing is trimmed: dropping old calls would quietly delete misses from the record.
+  write('t4l.calls', [call, ...calls]);
 }
 
 export function useAnalysis() {
