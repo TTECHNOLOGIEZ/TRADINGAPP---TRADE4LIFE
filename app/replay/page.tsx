@@ -7,7 +7,7 @@ import { useApi } from '@/lib/useApi';
 
 const START = 100;
 
-function Session({ candles }: { candles: Candle[] }) {
+function Session({ candles, symbol }: { candles: Candle[]; symbol: string }) {
   const [at, setAt] = useState(Math.min(START, candles.length));
   const [entry, setEntry] = useState<number | null>(null);
   const [total, setTotal] = useState(0);
@@ -19,7 +19,7 @@ function Session({ candles }: { candles: Candle[] }) {
 
   return (
     <section className="panel">
-      <Chart candles={visible} levels={levels} />
+      <Chart candles={visible} dataKey={`${symbol}:1h`} levels={levels} />
       <div className="actions">
         <button disabled={done} onClick={() => setAt(at + 1)}>Next candle</button>
         <button className="ghost" disabled={done} onClick={() => setAt(Math.min(at + 10, candles.length))}>Skip 10</button>
@@ -58,7 +58,7 @@ export default function Replay() {
       </div>
       {loading && <div className="panel skeleton">Loading candles…</div>}
       {error && <p className="alert">{error}</p>}
-      {data && <Session key={symbol} candles={data.candles} />}
+      {data && <Session key={symbol} symbol={symbol} candles={data.candles} />}
     </>
   );
 }

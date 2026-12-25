@@ -10,14 +10,21 @@ import type { Quote } from '@/lib/data';
 import { formatPrice, snapshot, type Candle } from '@/lib/indicators';
 import { TIMEFRAMES, type Market, type Timeframe } from '@/lib/markets';
 import { useApi } from '@/lib/useApi';
+import { liveChange, useLive } from '@/lib/useLive';
+
+const stamp = (t: number) => new Date(t * 1000).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default function MarketView({ market }: { market: Market }) {
   const [tf, setTf] = useState<Timeframe>('1h');
-  const { data, error, code, loading } = useApi<{ candles: Candle[]; source: string }>(
+  const { data, error, code, loading, stale } = useApi<{ candles: Candle[]; source: string }>(
     `/api/candles?symbol=${market.symbol}&tf=${tf}`,
     60000,
   );
-  const { data: quote } = useApi<Quote>(`/api/quote?symbol=${market.symbol}`, 60000);
+  const { ticks, status } = useLive(market.kind === 'crypto' ? [market.symbol] : []);
+  const tick = ticks[market.symbol];
+  const { data: quote } = useApi<Quote>(`/api/quote?symbol=${market.symbol}`, market.kind === 'crypto' && status !== 'live' ? 15000 : 60000);
+  const price = tick?.price ?? quote?.price;
+  const change = quote ? (tick ? liveChange(tick.price, quote) : quote.changePct) : 0;
   const snap = useMemo(() => (data ? snapshot(data.candles) : null), [data]);
   const levels = useMemo(
     () => [
@@ -38,11 +45,13 @@ export default function MarketView({ market }: { market: Market }) {
         </div>
         {quote && (
           <p className="price">
-            {formatPrice(quote.price)}
-            <span className={quote.changePct >= 0 ? 'up' : 'down'}>
-              {quote.changePct >= 0 ? '▲' : '▼'} {Math.abs(quote.changePct).toFixed(2)}% day
+            {formatPrice(price)}
+            <span className={change >= 0 ? 'up' : 'down'}>
+              {change >= 0 ? '▲ up' : '▼ down'} {Math.abs(change).toFixed(2)}% day
             </span>
-            <span className="muted">{quote.source}</span>
+            <span className="muted">
+              {tick ? 'Live · Coinbase Exchange' : `${quote.source} · ${market.kind === 'crypto' ? 'polling · ' : ''}${stamp(quote.time)}`}
+            </span>
           </p>
         )}
         <div className="tabs" role="group" aria-label="Timeframe">
@@ -53,14 +62,23 @@ export default function MarketView({ market }: { market: Market }) {
       </div>
 
       <section className="panel">
-        {data && <Chart candles={data.candles} levels={levels} />}
+        {data && <Chart candles={data.candles} dataKey={`${market.symbol}:${tf}`} levels={levels} />}
         {loading && <div className="chart skeleton">Loading candles…</div>}
-        {code === 'needs-key' && <TradingViewEmbed market={market} tf={tf} />}
-        {error && code !== 'needs-key' && <p className="alert" role="alert">{error}</p>}
+        {code === 'needs-key' && (
+          <>
+            <p className="chart-only" role="status">
+              <strong>Chart only.</strong> No candle feed is connected for this market, so Trade4Life cannot calculate indicators, levels or
+              timeframe agreement here. The AI read gives no levels.
+            </p>
+            <TradingViewEmbed market={market} tf={tf} />
+          </>
+        )}
+        {stale && <p className="alert" role="status">Could not refresh: {error} Showing the last candles received.</p>}
+        {error && !data && code !== 'needs-key' && <p className="alert" role="alert">{error}</p>}
         {data && (
           <p className="note">
             <span className="key brass" /> EMA 20 <span className="key blue" /> EMA 50 · Source: {data.source}
-            {updated ? ` · latest candle ${new Date(updated * 1000).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
+            {updated ? ` · latest candle ${stamp(updated)}` : ''}
           </p>
         )}
       </section>

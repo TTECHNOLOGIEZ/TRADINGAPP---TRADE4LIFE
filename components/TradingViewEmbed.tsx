@@ -24,8 +24,8 @@ export default function TradingViewEmbed({ market, tf }: { market: Market; tf: T
     <>
       <div ref={ref} className="tradingview-widget-container chart" style={{ height: 420 }} />
       <p className="note">
-        Chart by <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView</a>. Indicators and AI reads for
-        this market need a candle feed (TWELVEDATA_API_KEY), or upload a screenshot in the Chart Lab.
+        Chart by <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView</a>. For a read of this chart, upload a
+        screenshot in the Chart Lab.
       </p>
     </>
   );

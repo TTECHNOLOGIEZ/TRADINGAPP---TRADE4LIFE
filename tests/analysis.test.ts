@@ -28,14 +28,14 @@ describe('model output', () => {
 });
 
 describe('guard', () => {
-  it('limits one address', () => {
+  it('limits one address', async () => {
     const req = new Request('http://t', { headers: { 'x-forwarded-for': '9.9.9.9' } });
-    for (let i = 0; i < 8; i++) guard(req);
-    expect(() => guard(req)).toThrow(/Too many/);
+    for (let i = 0; i < 8; i++) await guard(req);
+    await expect(guard(req)).rejects.toThrow(/Too many/);
   });
-  it('requires the access code when set', () => {
+  it('requires the access code when set', async () => {
     vi.stubEnv('SITE_ACCESS_CODE', 'letmein');
-    expect(() => guard(new Request('http://t'))).toThrow(/access code/);
+    await expect(guard(new Request('http://t'))).rejects.toThrow(/access code/);
   });
 });
 

@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { migrate } from './migrate';
 
 export function read<T>(key: string, fallback: T): T {
   try {
+    migrate(localStorage);
     const raw = localStorage.getItem(key);
     const value = raw ? JSON.parse(raw) : fallback;
     return Array.isArray(fallback) && !Array.isArray(value) ? fallback : value;

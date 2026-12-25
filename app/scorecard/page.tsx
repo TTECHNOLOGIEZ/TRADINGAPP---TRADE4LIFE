@@ -1,27 +1,35 @@
 'use client';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { formatPrice } from '@/lib/indicators';
-import { grade, isFinal, type Call } from '@/lib/practice';
+import { isFinal, type Call } from '@/lib/practice';
 import { useStored } from '@/lib/useStored';
+import { MAX_GRADE } from '@/lib/validate';
 
 export default function Scorecard() {
   const [calls, save] = useStored<Call>('t4l.calls', []);
   const pending = calls.filter((c) => !isFinal(c.status)).map((c) => c.id).join();
+  const [problem, setProblem] = useState('');
 
   useEffect(() => {
     if (!pending) return;
     (async () => {
-      const graded = new Map<string, Call['status']>();
-      for (const call of calls.filter((c) => !isFinal(c.status))) {
-        try {
-          const res = await fetch(`/api/candles?symbol=${call.market}&tf=${call.timeframe}`);
-          if (res.ok) graded.set(call.id, grade(call, (await res.json()).candles));
-        } catch {
-          // Leave it as it is and try on the next visit.
+      const open = calls.filter((c) => !isFinal(c.status));
+      try {
+        for (let i = 0; i < open.length; i += MAX_GRADE) {
+          const res = await fetch('/api/grade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ calls: open.slice(i, i + MAX_GRADE) }),
+          });
+          if (!res.ok) throw new Error();
+          const { statuses } = (await res.json()) as { statuses: Record<string, Call['status']> };
+          save((all) => all.map((c) => ({ ...c, status: statuses[c.id] ?? c.status })));
         }
+        setProblem('');
+      } catch {
+        setProblem('Could not check the open calls just now. The outcomes shown are from the last check.');
       }
-      save((all) => all.map((c) => ({ ...c, status: graded.get(c.id) ?? c.status })));
     })();
   }, [pending, save]);
 
@@ -45,6 +53,7 @@ export default function Scorecard() {
         A hit rate alone does not show profit: it ignores how far the target and stop were, fees and slippage. A few results mean very
         little. Kept in this browser only.
       </p>
+      {problem && <p className="alert" role="status">{problem}</p>}
       <section className="panel scroll">
         {calls.length === 0 ? (
           <p className="note">No calls yet. <Link href="/market/BTC-USD">Analyse a market</Link> to start the record.</p>
