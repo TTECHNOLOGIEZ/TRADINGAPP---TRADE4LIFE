@@ -1,5 +1,5 @@
 // Server-only: checks each configured model id against its provider's live list. Listing costs no tokens.
-import { providers } from './providers';
+import { providers, vendorOf } from './providers';
 
 export type ModelStatus = { provider: string; model: string; status: 'listed' | 'missing' | 'key refused' | 'rate limited' | 'unreachable' };
 type Env = Record<string, string | undefined>;
@@ -22,7 +22,7 @@ function openaiList(url: string, key: string) {
 export async function checkModels(env: Env = process.env, fetcher: typeof fetch = fetch): Promise<ModelStatus[]> {
   return Promise.all(
     providers(env).map(async ({ name, model }): Promise<ModelStatus> => {
-      const { url, headers, ids } = LISTS[name](env);
+      const { url, headers, ids } = LISTS[vendorOf(name)](env);
       const is = (status: ModelStatus['status']) => ({ provider: name, model, status });
       try {
         const res = await fetcher(url, { headers, signal: AbortSignal.timeout(6000) });
