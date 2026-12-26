@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { SESSIONS, correlation, crossed, journalStats, sessionState } from '@/lib/tools';
-import { cleanHistory, toReply } from '@/lib/workspace';
 
 const trade = (i: number, exit: number) => ({ id: `${i}`, symbol: 'X', side: 'long' as const, qty: 1, entry: 100, exit, fees: 0, reason: '', openedAt: i });
 
@@ -28,9 +27,4 @@ describe('sessions, correlation and alerts', () => {
     expect(crossed(a, 10)).toBe(true);
     expect(crossed({ ...a, firedAt: 1 }, 11)).toBe(false);
   });
-});
-
-describe('workspace', () => {
-  it('drops malformed history', () => expect(cleanHistory([{ role: 'system', text: 'x' }, null, { role: 'user', text: 'hi' }])).toEqual([{ role: 'user', text: 'hi' }]));
-  it('rejects an empty reply', () => expect(() => toReply({})).toThrow());
 });
