@@ -7,6 +7,8 @@ export const PALETTE_EVENT = 't4l:palette';
 
 const PAGES: [string, string][] = [
   ['/', 'Desk'],
+  ['/workspace', 'AI Workspace'],
+  ['/tools', 'Trader Tools: alerts, screener, sessions'],
   ['/chart-lab', 'Chart Lab: read a screenshot'],
   ['/journal', 'Journal'],
   ['/replay', 'Replay'],
