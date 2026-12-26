@@ -1,3 +1,7 @@
+<p align="center"><img src="docs/readme/banner.svg" alt="TRADE4LIFE. AI trading that has to earn its autonomy in public." width="100%"></p>
+
+<p align="center"><a href="https://trade4life.vercel.app"><b>Open the live site</b></a></p>
+
 <img src="https://raw.githubusercontent.com/ThaddeusHackz/ThaddeusHackz/main/assets/ttechnologies-mark.svg" width="56" alt="TTECHNOLOGIES">
 
 # Trade4Life · Paper trading journal
