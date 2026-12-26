@@ -55,6 +55,7 @@ describe('POST /api/analyze', () => {
     }));
     const res = await post({ symbol: 'BTC', tf: '1h' }, '2.2.2.2');
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ provider: 'Groq; one model only', market: 'BTC-USD', price: 100, analysis: { target: 110 } });
+    // The two Groq models are one company, so this is still a single opinion.
+    expect(await res.json()).toMatchObject({ provider: 'Groq · gpt-oss; one model only', market: 'BTC-USD', price: 100, analysis: { target: 110 } });
   });
 });

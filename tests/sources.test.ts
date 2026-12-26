@@ -66,7 +66,7 @@ describe('second opinion', () => {
     return res.json();
   };
   it('keeps confidence when both agree', async () => {
-    expect(await run('bullish')).toMatchObject({ analysis: { confidence: 'high' }, warnings: [], provider: 'Gemini; Groq independently agreed' });
+    expect(await run('bullish')).toMatchObject({ analysis: { confidence: 'high' }, warnings: [], provider: 'Gemini; Groq · gpt-oss independently agreed' });
   });
   it('lowers confidence and warns when they disagree', async () => {
     const r = await run('bearish');
