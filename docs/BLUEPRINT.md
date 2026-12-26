@@ -73,7 +73,7 @@ its own keys and licence. Shortlist, by use:
 
 - **Research while building:** CoinGecko, Crypto.com (crypto), Twelve Data, Alpha Vantage, FMP (prices and
   indicators), Financial Datasets (filings and statements), Aiera (events, transcripts), Bigdata.com and MT Newswires (news).
-- **Building and running:** Vercel (hosting), Supabase (accounts and database, v2), Figma (design, optional).
+- **Building and running:** Vercel (hosting), Supabase (accounts and database, live since Phase 1), Figma (design, optional).
 
 ## Design
 - **Look:** a quiet, serious desk. Deep ink-green, warm paper text, brass accent, teal for up and coral for down.
@@ -86,4 +86,6 @@ its own keys and licence. Shortlist, by use:
 - UK and other regulators restrict financial promotions and investment advice, especially for crypto. Get legal advice
   before promoting the site to the public.
 - Rate limits, a daily AI cap, an optional access code and provider-side spend limits protect the keys.
-- The v1 journal and scorecard live in the visitor's browser: no accounts, no personal data on a server.
+- Data handling must match what runs in production. The Phase 1 schema is live: accounts, row-level security and a
+  hash-chained ledger are stored in Supabase. The public privacy text must describe exactly what is stored, who can
+  read it and how long it is kept. Until that text is written and reviewed, do not promote the site or add sign-up.
