@@ -6,6 +6,8 @@ import { PALETTE_EVENT } from './Palette';
 const LINKS: [string, string][] = [
   ['/', 'Desk'],
   ['/market/BTC-USD', 'Markets'],
+  ['/workspace', 'AI Workspace'],
+  ['/tools', 'Tools'],
   ['/chart-lab', 'Chart Lab'],
   ['/journal', 'Journal'],
   ['/replay', 'Replay'],
